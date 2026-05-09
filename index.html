@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Toma Tensión</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+            background: #f0f4f8;
+            padding: 16px;
+            padding-bottom: 80px;
+        }
+
+        /* Pantallas */
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+
+        /* Tarjetas */
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        /* Botón flotante +
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: #007aff;
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,122,255,0.4);
+            cursor: pointer;
+            font-size: 28px;
+            color: white;
+            z-index: 10;
+        }*/
+
+        /* Navegación inferior */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 16px 20px;
+            border-top: 1px solid #e0e0e0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+        }
+        .nav-item {
+            text-align: center;
+            font-size: 12px;
+            color: #8e8e93;
+            background: none;
+            border: none;
+            padding: 4px 12px;
+            cursor: pointer;
+        }
+        .nav-item.active {
+            color: #007aff;
+        }
+        .nav-icon {
+            font-size: 24px;
+            display: block;
+        }
+
+        /* Calendario */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .calendar-month-year {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .calendar-nav-btn {
+            background: none;
+            border: none;
+            font-size: 20px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            text-align: center;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #666;
+        }
+        .calendar-days {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+        .day-cell {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: #f9f9f9;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .day-number {
+            font-weight: 500;
+        }
+        .day-circle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 4px;
+        }
+        .circle-green { background-color: #34c759; }
+        .circle-red { background-color: #ff3b30; }
+        .circle-yellow { background-color: #ffcc00; }
+        .circle-gray { background-color: #c6c6c8; }
+        .day-empty .day-circle { opacity: 0.3; }
+
+        /* Mini calendario (más compacto) */
+        .mini-calendar .calendar-days {
+            gap: 2px;
+        }
+        .mini-calendar .day-cell {
+            font-size: 12px;
+        }
+        .mini-calendar .day-circle {
+            width: 6px;
+            height: 6px;
+        }
+
+        /* Selector de año largo */
+        .year-selector {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        .year-selector input {
+            width: 80px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            border: 1px solid #ddd;
+            border-radius: 12px;
+            padding: 6px;
+        }
+
+        /* Resumen de día */
+        .day-detail {
+            margin-top: 16px;
+            padding: 12px;
+            background: #f9f9f9;
+            border-radius: 16px;
+        }
+
+        /* Botón */
+        .btn-primary {
+            background: #007aff;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+        .hora-fecha {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+        .indicador-sesion {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ==================== PANTALLA DE INICIO ==================== -->
+<div id="homeScreen" class="screen active">
+    <div class="card">
+        <div class="hora-fecha" id="fechaHoraActual">Cargando...</div>
+        <div class="indicador-sesion" id="indicadorSesion">
+            🌅 Primera sesión del día (Mañana)
+        </div>
+    </div>
+
+    <!-- Mini calendario -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between;">
+            <h2>📅 Calendario</h2>
+            <span style="color: #007aff; font-size: 14px;">⬅️➡️ Toca un día</span>
+        </div>
+        <div id="miniCalendario" class="mini-calendar"></div>
+    </div>
+
+    <!-- Últimas sesiones (simuladas) -->
+    <div class="card">
+        <h2>📋 Últimas sesiones</h2>
+        <div id="ultimasSesiones">
+            <div style="padding: 8px; color: #666;">Cargando...</div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== PANTALLA DE CALENDARIO COMPLETO ==================== -->
+<div id="calendarScreen" class="screen">
+    <div class="card">
+        <div class="calendar-header">
+            <button class="calendar-nav-btn" id="prevMonthBtn">◀</button>
+            <div class="calendar-month-year" id="monthYearDisplay">Mayo 2026</div>
+            <button class="calendar-nav-btn" id="nextMonthBtn">▶</button>
+        </div>
+        
+        <div class="year-selector">
+            <span>Año:</span>
+            <input type="number" id="yearInput" min="2000" max="9999" value="2026" step="1">
+            <button id="setYearBtn" style="padding: 6px 12px;">Ir</button>
+        </div>
+
+        <div class="weekdays">
+            <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+        </div>
+        <div id="calendarioCompleto"></div>
+
+        <div id="detalleDia" class="day-detail">
+            <div style="text-align: center; color: #888;">Toca un día para ver los detalles</div>
+        </div>
+    </div>
+</div>
+
+<!-- Navegación inferior -->
+<div class="bottom-nav">
+    <button class="nav-item active" data-screen="home">
+        <span class="nav-icon">🏠</span>
+        <span>Inicio</span>
+    </button>
+    <button class="nav-item" data-screen="calendar">
+        <span class="nav-icon">📅</span>
+        <span>Calendario</span>
+    </button>
+    <button class="nav-item" data-screen="history">
+        <span class="nav-icon">📋</span>
+        <span>Historial</span>
+    </button>
+    <button class="nav-item" data-screen="charts">
+        <span class="nav-icon">📈</span>
+        <span>Gráficos</span>
+    </button>
+    <button class="nav-item" data-screen="settings">
+        <span class="nav-icon">⚙️</span>
+        <span>Ajustes</span>
+    </button>
+</div>
+
+<script>
+    // ==================== DATOS DE EJEMPLO ====================
+    // Estructura: cada día guarda info de sesiones
+    // sesionManana: { realizada: true, mediaSis: 118, mediaPad: 76, pulso: 68, dentroRango: true }
+    // sesionNoche: igual
+    let datosTension = {};
+
+    // Generar datos de ejemplo para mayo 2026
+    function generarDatosEjemplo() {
+        const ejemplo = {};
+        const diasMayo = 31;
+        for (let d = 1; d <= diasMayo; d++) {
+            const fechaKey = `2026-05-${d.toString().padStart(2,'0')}`;
+            // Decidir aleatoriamente estado del día
+            const rand = Math.random();
+            let estado = "verde"; // verde, rojo, amarillo, vacio
+            if (rand < 0.2) estado = "vacio";
+            else if (rand < 0.4) estado = "rojo";
+            else if (rand < 0.6) estado = "amarillo";
+            else estado = "verde";
+            
+            let sesionManana = null;
+            let sesionNoche = null;
+            
+            if (estado === "verde") {
+                sesionManana = { realizada: true, mediaSis: 118, mediaPad: 76, pulso: 68, dentroRango: true };
+                sesionNoche = { realizada: true, mediaSis: 122, mediaPad: 78, pulso: 70, dentroRango: true };
+            } else if (estado === "rojo") {
+                sesionManana = { realizada: true, mediaSis: 145, mediaPad: 92, pulso: 78, dentroRango: false };
+                sesionNoche = { realizada: true, mediaSis: 148, mediaPad: 94, pulso: 80, dentroRango: false };
+            } else if (estado === "amarillo") {
+                sesionManana = { realizada: true, mediaSis: 118, mediaPad: 76, pulso: 68, dentroRango: true };
+                sesionNoche = { realizada: true, mediaSis: 148, mediaPad: 94, pulso: 80, dentroRango: false };
+            } else {
+                // vacio: ninguna sesión
+                sesionManana = null;
+                sesionNoche = null;
+            }
+            
+            ejemplo[fechaKey] = { sesionManana, sesionNoche };
+        }
+        return ejemplo;
+    }
+    
+    datosTension = generarDatosEjemplo();
+
+    // ==================== FUNCIONES CALENDARIO ====================
+    let currentYear = 2026;
+    let currentMonth = 4; // 0=enero, 4=mayo
+
+    function getMonthYearString(year, month) {
+        const meses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        return `${meses[month]} ${year}`;
+    }
+
+    function getColorCirculo(fechaKey) {
+        const dia = datosTension[fechaKey];
+        if (!dia) return "gray";
+        const tieneManana = dia.sesionManana !== null;
+        const tieneNoche = dia.sesionNoche !== null;
+        if (!tieneManana && !tieneNoche) return "gray";
+        
+        const mananaOk = tieneManana ? dia.sesionManana.dentroRango : null;
+        const nocheOk = tieneNoche ? dia.sesionNoche.dentroRango : null;
+        
+        if (tieneManana && tieneNoche) {
+            if (mananaOk && nocheOk) return "green";
+            if (!mananaOk && !nocheOk) return "red";
+            return "yellow";
+        } else if (tieneManana) {
+            return mananaOk ? "green" : "red";
+        } else if (tieneNoche) {
+            return nocheOk ? "green" : "red";
+        }
+        return "gray";
+    }
+
+    function renderCalendar(containerId, isMini = false) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        
+        const firstDayOfMonth = new Date(currentYear, currentMonth, 1);
+        const startWeekday = firstDayOfMonth.getDay(); // 0 domingo, pero queremos lunes primero
+        let startOffset = (startWeekday === 0 ? 6 : startWeekday - 1);
+        
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        
+        let html = `<div class="calendar-days">`;
+        
+        // Celdas vacías iniciales
+        for (let i = 0; i < startOffset; i++) {
+            html += `<div class="day-cell"></div>`;
+        }
+        
+        for (let d = 1; d <= daysInMonth; d++) {
+            const fechaKey = `${currentYear}-${(currentMonth+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`;
+            const color = getColorCirculo(fechaKey);
+            let colorClass = "";
+            if (color === "green") colorClass = "circle-green";
+            else if (color === "red") colorClass = "circle-red";
+            else if (color === "yellow") colorClass = "circle-yellow";
+            else colorClass = "circle-gray";
+            
+            html += `
+                <div class="day-cell" data-fecha="${fechaKey}" data-dia="${d}" onclick="mostrarDetalleDia('${fechaKey}')">
+                    <span class="day-number">${d}</span>
+                    <div class="day-circle ${colorClass}"></div>
+                </div>
+            `;
+        }
+        
+        html += `</div>`;
+        container.innerHTML = html;
+    }
+
+    function mostrarDetalleDia(fechaKey) {
+        const dia = datosTension[fechaKey];
+        const [year, month, day] = fechaKey.split('-');
+        const fechaLegible = `${day}/${month}/${year}`;
+        
+        let html = `<strong>📅 ${fechaLegible}</strong><br><br>`;
+        
+        if (!dia || (!dia.sesionManana && !dia.sesionNoche)) {
+            html += `<div style="color: #888;">No hay registros este día</div>`;
+        } else {
+            if (dia.sesionManana) {
+                const s = dia.sesionManana;
+                const estado = s.dentroRango ? "🟢 Normal" : "🔴 Alta";
+                html += `<div style="margin-bottom: 12px;">
+                            🌅 <strong>Mañana:</strong> ${s.mediaSis}/${s.mediaPad} mmHg · Pulso ${s.pulso} · ${estado}
+                         </div>`;
+            }
+            if (dia.sesionNoche) {
+                const s = dia.sesionNoche;
+                const estado = s.dentroRango ? "🟢 Normal" : "🔴 Alta";
+                html += `<div>🌙 <strong>Noche:</strong> ${s.mediaSis}/${s.mediaPad} mmHg · Pulso ${s.pulso} · ${estado}</div>`;
+            }
+        }
+        
+        const detalleDiv = document.getElementById('detalleDia');
+        if (detalleDiv) detalleDiv.innerHTML = html;
+    }
+
+    // Actualizar mini calendario y el grande
+    function actualizarCalendarios() {
+        renderCalendar('calendarioCompleto', false);
+        renderCalendar('miniCalendario', true);
+        document.getElementById('monthYearDisplay').innerText = getMonthYearString(currentYear, currentMonth);
+        document.getElementById('yearInput').value = currentYear;
+    }
+
+    // Navegación entre pantallas
+    function showScreen(screenId) {
+        document.getElementById('homeScreen').classList.remove('active');
+        document.getElementById('calendarScreen').classList.remove('active');
+        if (screenId === 'home') {
+            document.getElementById('homeScreen').classList.add('active');
+            actualizarUltimasSesiones();
+        } else if (screenId === 'calendar') {
+            document.getElementById('calendarScreen').classList.add('active');
+            actualizarCalendarios();
+        }
+        // Actualizar botones activos
+        document.querySelectorAll('.nav-item').forEach(btn => {
+            btn.classList.remove('active');
+            if (btn.getAttribute('data-screen') === screenId) {
+                btn.classList.add('active');
+            }
+        });
+    }
+
+    function actualizarUltimasSesiones() {
+        // Simular últimas 3 sesiones desde los datos
+        const container = document.getElementById('ultimasSesiones');
+        if (!container) return;
+        let items = [];
+        for (let fecha in datosTension) {
+            const dia = datosTension[fecha];
+            if (dia.sesionManana) items.push({ fecha, sesion: '🌅 Mañana', ...dia.sesionManana });
+            if (dia.sesionNoche) items.push({ fecha, sesion: '🌙 Noche', ...dia.sesionNoche });
+        }
+        items.sort((a,b) => b.fecha.localeCompare(a.fecha));
+        items = items.slice(0, 3);
+        
+        if (items.length === 0) {
+            container.innerHTML = '<div style="padding: 8px; color: #666;">Sin sesiones registradas</div>';
+        } else {
+            let html = '';
+            for (let item of items) {
+                const estado = item.dentroRango ? '🟢' : '🔴';
+                html += `<div style="padding: 8px 0; border-bottom: 1px solid #eee;">
+                            ${item.sesion} ${item.fecha}: ${item.mediaSis}/${item.mediaPad} mmHg · Pulso ${item.pulso} ${estado}
+                         </div>`;
+            }
+            container.innerHTML = html;
+        }
+    }
+
+    // Fecha y hora actual (España)
+    function actualizarHoraFecha() {
+        const ahora = new Date();
+        const opciones = { timeZone: 'Europe/Madrid', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+        const fechaFormateada = ahora.toLocaleDateString('es-ES', opciones);
+        const horaFormateada = ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('fechaHoraActual').innerHTML = `${fechaFormateada} · ${horaFormateada}`;
+        
+        // Indicador de sesión (simulado)
+        const horas = ahora.getHours();
+        const esManana = horas < 14;
+        const indicador = document.getElementById('indicadorSesion');
+        if (indicador) {
+            if (esManana) {
+                indicador.innerHTML = '🌅 Primera sesión del día (Mañana)';
+            } else {
+                indicador.innerHTML = '🌙 Segunda sesión del día (Noche)';
+            }
+        }
+    }
+    
+    // Eventos navegación
+    document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const screen = btn.getAttribute('data-screen');
+            if (screen === 'home') showScreen('home');
+            else if (screen === 'calendar') showScreen('calendar');
+            else if (screen === 'history') alert('Historial numérico - Próximamente');
+            else if (screen === 'charts') alert('Gráficos - Próximamente');
+            else if (screen === 'settings') alert('Ajustes - Próximamente');
+        });
+    });
+    
+    // Controles calendario completo
+    document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        if (currentMonth === 0) {
+            currentMonth = 11;
+            currentYear--;
+        } else {
+            currentMonth--;
+        }
+        actualizarCalendarios();
+    });
+    document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        if (currentMonth === 11) {
+            currentMonth = 0;
+            currentYear++;
+        } else {
+            currentMonth++;
+        }
+        actualizarCalendarios();
+    });
+    document.getElementById('setYearBtn').addEventListener('click', () => {
+        let newYear = parseInt(document.getElementById('yearInput').value);
+        if (isNaN(newYear)) newYear = 2026;
+        if (newYear < 2000) newYear = 2000;
+        if (newYear > 9999) newYear = 9999;
+        currentYear = newYear;
+        actualizarCalendarios();
+    });
+    
+    // Inicializar
+    actualizarHoraFecha();
+    setInterval(actualizarHoraFecha, 60000);
+    actualizarCalendarios();
+    actualizarUltimasSesiones();
+    showScreen('home');
+</script>
+</body>
+</html>

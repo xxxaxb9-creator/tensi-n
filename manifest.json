@@ -1,0 +1,8 @@
+{
+  "name": "Toma Tensión",
+  "short_name": "Tensión",
+  "start_url": "index.html",
+  "display": "standalone",
+  "theme_color": "#007aff",
+  "background_color": "#ffffff"
+}
